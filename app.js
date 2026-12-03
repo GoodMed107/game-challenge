@@ -1,12 +1,14 @@
-// 30 GAME CHALLENGE 本体（お題の盤面・ゲームを選ぶ画面・画像づくり・共有）
+// 15 GAME CHALLENGE 本体（お題の盤面・ゲームを選ぶ画面・画像づくり・共有）
 const PROMPTS = [
   "はじめて遊んだゲーム", "いちばん長く遊んでいるゲーム", "BGMが忘れられないゲーム", "一番感動したゲーム",
   "トラウマになったゲーム", "友だちとやるならこのゲーム", 
  "難しすぎて投げたゲーム",
   "もっと評価されてほしいゲーム", "過大評価されすぎているゲーム", "記憶を消してもう一度遊びたいゲーム", 
   "今年いちばんハマったゲーム",  "買って後悔したゲーム", "ストレス発散用ゲーム", "死ぬまでにやりたい未プレイゲーム",
-  "実況動画を見漁ったゲーム", 
+  "実況動画を見漁ったゲーム",
 ];
+const N = PROMPTS.length;               // お題の数（15）
+const NAME = `${N} GAME CHALLENGE`;
 const KEY = "game30-v1";
 const IMG = (id, size = "t_cover_big") => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
 const $ = s => document.querySelector(s);
@@ -32,7 +34,7 @@ function render() {
   document.body.classList.toggle("viewing-mode", !!view);
   $("#viewing").hidden = !view;
   $("#toolbar").hidden = $("#actions").hidden = !!view;
-  if (view) $("#viewing-text").textContent = `${view.who ? view.who + "さん" : "だれか"}の 30 GAME CHALLENGE`;
+  if (view) $("#viewing-text").textContent = `${view.who ? view.who + "さん" : "だれか"}の ${NAME}`;
   $("#board").innerHTML = PROMPTS.map((p, i) => {
     const g = st.picks[i];
     const cov = !g ? `<span class="plus">＋</span>`
@@ -51,7 +53,7 @@ $("#board").addEventListener("click", e => {
 });
 $("#who").addEventListener("input", e => { S.who = e.target.value.trim(); save(); });
 $("#reset").onclick = () => {
-  if (!confirm("選んだ30本と名前をぜんぶ消します。よろしいですか？")) return;
+  if (!confirm(`選んだ${N}本と名前をぜんぶ消します。よろしいですか？`)) return;
   S = {who: "", picks: PROMPTS.map(() => null)}; save(); render();
 };
 
@@ -59,7 +61,7 @@ $("#reset").onclick = () => {
 let slot = -1, sel = 0, shown = [], seq = 0, timer = 0;
 function openPick(i) {
   slot = i;
-  $("#pick-no").textContent = `お題 ${String(i + 1).padStart(2, "0")} / 30`;
+  $("#pick-no").textContent = `お題 ${String(i + 1).padStart(2, "0")} / ${N}`;
   $("#pick-title").textContent = PROMPTS[i];
   $("#clear-slot").hidden = !S.picks[i];
   $("#q").value = "";
@@ -122,7 +124,7 @@ function shareURL() {
 function tweet() {
   const n = S.picks.filter(Boolean).length;
   const top = S.picks.map((g, i) => g && i < 3 ? `${PROMPTS[i]}：${title(g)}` : null).filter(Boolean);
-  const text = `30 GAME CHALLENGE（${n}/30）\n` + top.join("\n") + (top.length ? "\n…\n" : "") + "#30GameChallenge";
+  const text = `${NAME}（${n}/${N}）\n` + top.join("\n") + (top.length ? "\n…\n" : "") + `#${N}GameChallenge`;
   const u = new URL("https://twitter.com/intent/tweet");
   u.searchParams.set("text", text);
   if (location.protocol.startsWith("http")) u.searchParams.set("url", shareURL());
@@ -137,7 +139,7 @@ $("#copy-link").onclick = async () => {
 async function openShared() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (!h.has("g")) { view = null; return render(); }
-  const ids = h.get("g").split(".").slice(0, 30).map(x => parseInt(x, 10) || 0);
+  const ids = h.get("g").split(".").slice(0, N).map(x => parseInt(x, 10) || 0);
   view = {who: (h.get("n") || "").slice(0, 24), picks: PROMPTS.map(() => null)};
   render();
   try {
@@ -170,8 +172,8 @@ async function makeImage() {
   $("#image").hidden = false;
   $("#image-status").textContent = "画像を作っています…";
   $("#image-out").removeAttribute("src");
-  const C = 6, CW = 210, GAP = 14, M = 40, PH = 46, CH = 280, TH = 46;
-  const W = M * 2 + C * CW + (C - 1) * GAP, HEAD = 150, CELL = PH + CH + TH, H = HEAD + 5 * CELL + 4 * GAP + 80;
+  const C = 5, R = Math.ceil(N / C), CW = 240, GAP = 14, M = 40, PH = 46, CH = 320, TH = 46;   // 5列×3段
+  const W = M * 2 + C * CW + (C - 1) * GAP, HEAD = 150, CELL = PH + CH + TH, H = HEAD + R * CELL + (R - 1) * GAP + 80;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d");
   const F = '"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif';
@@ -180,11 +182,11 @@ async function makeImage() {
 
   ctx.fillStyle = "#0f1420"; ctx.fillRect(0, 0, W, H);
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#ffcf3f"; ctx.font = `900 64px ${F}`; ctx.fillText("30", M, 92);
-  const w30 = ctx.measureText("30 ").width;
+  ctx.fillStyle = "#ffcf3f"; ctx.font = `900 64px ${F}`; ctx.fillText(String(N), M, 92);
+  const w30 = ctx.measureText(N + " ").width;
   ctx.fillStyle = "#eef1f7"; ctx.font = `900 46px ${F}`; ctx.fillText("GAME CHALLENGE", M + w30, 92);
   ctx.font = `700 24px ${F}`; ctx.fillStyle = "#93a0b8";
-  ctx.textAlign = "right"; ctx.fillText(S.who ? `${S.who} の30本` : "わたしの30本", W - M, 92); ctx.textAlign = "left";
+  ctx.textAlign = "right"; ctx.fillText(S.who ? `${S.who} の${N}本` : `わたしの${N}本`, W - M, 92); ctx.textAlign = "left";
 
   PROMPTS.forEach((p, i) => {
     const x = M + (i % C) * (CW + GAP), y = HEAD + Math.floor(i / C) * (CELL + GAP), g = S.picks[i], im = imgs[i];
@@ -210,7 +212,7 @@ async function makeImage() {
     wrap(ctx, g ? title(g) : "―", CW - 18, 2).forEach((l, k) => ctx.fillText(l, x + 9, cy + CH + 19 + k * 17));
   });
   ctx.font = `400 15px ${F}`; ctx.fillStyle = "#93a0b8";
-  ctx.fillText("#30GameChallenge", M, H - 34);
+  ctx.fillText(`#${N}GameChallenge`, M, H - 34);
   ctx.textAlign = "right"; ctx.fillText("Game data: IGDB.com", W - M, H - 34);
 
   try {

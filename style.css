@@ -24,9 +24,8 @@ main{max-width:1180px;margin:0 auto;padding:16px 12px 32px}
 .who input{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:min(260px,60vw)}
 .progress{color:var(--dim)} .progress b{color:var(--accent);font-size:20px}
 
-/* 30マス */
-.board{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-@media (max-width:900px){.board{grid-template-columns:repeat(4,1fr)}}
+/* 15マス（5列×3段） */
+.board{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 @media (max-width:560px){.board{grid-template-columns:repeat(3,1fr);gap:8px}}
 .slot{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
   display:flex;flex-direction:column;cursor:pointer;transition:transform .12s,border-color .12s;text-align:left;padding:0}
