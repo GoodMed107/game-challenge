@@ -178,15 +178,30 @@ async function makeImage() {
   const ctx = cv.getContext("2d");
   const F = '"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif';
   await Promise.all(["400", "700", "900"].map(w => document.fonts.load(`${w} 20px "Noto Sans JP"`).catch(() => {})));
-  const imgs = await Promise.all(S.picks.map(g => g && g.cover ? loadImg(IMG(g.cover)) : null));
+  const [imgs, logo] = await Promise.all([
+    Promise.all(S.picks.map(g => g && g.cover ? loadImg(IMG(g.cover)) : null)),
+    loadImg("img/controller.png")]);
 
   ctx.fillStyle = "#0f1420"; ctx.fillRect(0, 0, W, H);
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#ffcf3f"; ctx.font = `900 64px ${F}`; ctx.fillText(String(N), M, 92);
+  let tx = M;
+  if (logo) {                                   // ドット絵はぼかさずに拡大（元は28×21ドット）
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(logo, M, 30, 28 * 3, 21 * 3);
+    ctx.imageSmoothingEnabled = true;
+    tx += 28 * 3 + 18;
+  }
+  ctx.fillStyle = "#ffcf3f"; ctx.font = `900 64px ${F}`; ctx.fillText(String(N), tx, 92);
   const w30 = ctx.measureText(N + " ").width;
-  ctx.fillStyle = "#eef1f7"; ctx.font = `900 46px ${F}`; ctx.fillText("GAME CHALLENGE", M + w30, 92);
+  ctx.fillStyle = "#eef1f7"; ctx.font = `900 46px ${F}`; ctx.fillText("GAME CHALLENGE", tx + w30, 92);
+  const titleEnd = tx + w30 + ctx.measureText("GAME CHALLENGE").width;
+  const whoText = S.who ? `${S.who} の${N}本` : `わたしの${N}本`;
   ctx.font = `700 24px ${F}`; ctx.fillStyle = "#93a0b8";
-  ctx.textAlign = "right"; ctx.fillText(S.who ? `${S.who} の${N}本` : `わたしの${N}本`, W - M, 92); ctx.textAlign = "left";
+  if (W - M - ctx.measureText(whoText).width > titleEnd + 24) {   // 右に置けるなら右へ
+    ctx.textAlign = "right"; ctx.fillText(whoText, W - M, 92); ctx.textAlign = "left";
+  } else {                                                          // 名前が長いときはタイトルの下へ
+    ctx.font = `700 20px ${F}`; ctx.fillText(whoText, tx, 126);
+  }
 
   PROMPTS.forEach((p, i) => {
     const x = M + (i % C) * (CW + GAP), y = HEAD + Math.floor(i / C) * (CELL + GAP), g = S.picks[i], im = imgs[i];
