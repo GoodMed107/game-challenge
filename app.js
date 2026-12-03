@@ -172,7 +172,7 @@ async function makeImage() {
   $("#image").hidden = false;
   $("#image-status").textContent = "画像を作っています…";
   $("#image-out").removeAttribute("src");
-  const C = 5, R = Math.ceil(N / C), CW = 240, GAP = 14, M = 40, PH = 46, CH = 320, TH = 46;   // 5列×3段
+  const C = 5, R = Math.ceil(N / C), CW = 240, GAP = 14, M = 40, PH = 56, CH = 320, TH = 46;   // 5列×3段
   const W = M * 2 + C * CW + (C - 1) * GAP, HEAD = 150, CELL = PH + CH + TH, H = HEAD + R * CELL + (R - 1) * GAP + 80;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d");
@@ -191,9 +191,9 @@ async function makeImage() {
   PROMPTS.forEach((p, i) => {
     const x = M + (i % C) * (CW + GAP), y = HEAD + Math.floor(i / C) * (CELL + GAP), g = S.picks[i], im = imgs[i];
     ctx.fillStyle = "#181f2f"; rr(ctx, x, y, CW, CELL, 10); ctx.fill();
-    ctx.font = `900 15px ${F}`; ctx.fillStyle = "#ffcf3f"; ctx.fillText(String(i + 1).padStart(2, "0"), x + 9, y + 20);
-    ctx.font = `700 13px ${F}`; ctx.fillStyle = "#eef1f7";
-    wrap(ctx, p, CW - 40, 2).forEach((l, k) => ctx.fillText(l, x + 33, y + 20 + k * 17));
+    ctx.font = `900 17px ${F}`; ctx.fillStyle = "#ffcf3f"; ctx.fillText(String(i + 1).padStart(2, "0"), x + 10, y + 24);
+    ctx.font = `700 16px ${F}`; ctx.fillStyle = "#eef1f7";
+    wrap(ctx, p, CW - 50, 2).forEach((l, k) => ctx.fillText(l, x + 40, y + 24 + k * 21));
     const cy = y + PH;
     ctx.save(); ctx.beginPath(); ctx.rect(x, cy, CW, CH); ctx.clip();
     ctx.fillStyle = "#202a3e"; ctx.fillRect(x, cy, CW, CH);
