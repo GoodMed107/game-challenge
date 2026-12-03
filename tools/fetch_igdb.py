@@ -7,6 +7,7 @@
        IGDB_CLIENT_SECRET=xxxxxxxx
   3. python fetch_igdb.py          # 全部取る（20〜30分）
      python fetch_igdb.py sample   # 動作確認用に3000本だけ取る
+     python fetch_igdb.py jpcovers # 日本版のパッケージ画像だけ取り直す（1分くらい）
 """
 import json, os, sys, time, urllib.parse, urllib.request
 from pathlib import Path
@@ -16,6 +17,7 @@ RAW = HERE / "raw"
 RAW.mkdir(exist_ok=True)
 API = "https://api.igdb.com/v4/"
 SAMPLE = len(sys.argv) > 1 and sys.argv[1] == "sample"
+ONLY_JP = len(sys.argv) > 1 and sys.argv[1] == "jpcovers"
 
 
 def load_env():
@@ -115,6 +117,17 @@ def fetch_all(endpoint, fields, where="", path=None, limit_total=None):
         out.close()
     return got
 
+
+# 0) 日本版のパッケージ画像（IGDBの「地域ごとの版」に日本の画像があるもの、約1万本）
+#    これがあるゲームは、海外版（EarthBound）ではなく日本版（MOTHER2）の画像を使う
+JP = RAW / ("jp_covers_sample.jsonl" if SAMPLE else "jp_covers.jsonl")
+if ONLY_JP:
+    JP.unlink(missing_ok=True)
+print("日本版のパッケージ画像を取得")
+fetch_all("game_localizations", "game,cover.image_id", where="region = 3 & cover != null", path=JP,
+          limit_total=3000 if SAMPLE else None)
+if ONLY_JP:
+    sys.exit(0)
 
 # 1) 小さい表：機種・地域・人気度の種類
 print("機種・地域を取得")

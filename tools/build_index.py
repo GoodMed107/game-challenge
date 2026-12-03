@@ -92,6 +92,15 @@ def main():
     suffix = {"full": "", "sample": "_sample", "fixture": "_fixture"}[MODE]
     games = load_jsonl(RAW / f"games{suffix}.jsonl")
     plats = {p["id"]: p for p in json.loads((RAW / "platforms.json").read_text(encoding="utf-8"))} if (RAW / "platforms.json").exists() else {}
+    # 日本版のパッケージ画像（fetch_igdb.py が取ったもの）。あればこちらを優先する
+    jp_file = RAW / f"jp_covers{suffix}.jsonl"
+    jp_cover = {}
+    if jp_file.exists():
+        for r in load_jsonl(jp_file):
+            img = (r.get("cover") or {}).get("image_id")
+            if img and r.get("game"):
+                jp_cover.setdefault(r["game"], img)
+    print(f"日本版の画像: {len(jp_cover)}本")
     regions = json.loads((RAW / "regions.json").read_text(encoding="utf-8")) if (RAW / "regions.json").exists() else []
     ja_regions = {r["id"] for r in regions if r.get("identifier") == "ja-JP" or r.get("name", "").lower() == "japan"} or {3}
 
@@ -123,7 +132,7 @@ def main():
             continue
         ps = pct.get(g["id"], {})
         pop = round(1000 * sum(WEIGHT.get(k, 0) * v for k, v in ps.items()))
-        cover = (g.get("cover") or {}).get("image_id")
+        cover = jp_cover.get(g["id"]) or (g.get("cover") or {}).get("image_id")
         year = (EPOCH + timedelta(seconds=g["first_release_date"])).year if g.get("first_release_date") is not None else None  # 1970年より前もOK
         if not cover and not pop and not year:
             skipped["情報が少なすぎる"] += 1; continue

@@ -51,7 +51,7 @@ jobs:
 
       - name: fetch from IGDB
         id: fetch
-        if: github.event_name == 'schedule' || inputs.refresh || steps.raw.outputs.cache-matched-key == ''
+        if: github.event_name == 'schedule' || inputs.refresh || steps.raw.outputs.cache-matched-key == '' || hashFiles('tools/raw/jp_covers.jsonl') == ''
         env:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
