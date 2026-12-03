@@ -31,6 +31,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # キーを「Repository secrets」と「github-pages の Environment secrets」のどちらに入れても読めるようにする
+    environment: github-pages
     steps:
       - uses: actions/checkout@v4
 
@@ -53,6 +55,8 @@ jobs:
         env:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+          # 間違って Variables タブに入れていないかの確認用（値そのものは渡さない）
+          IGDB_IN_VARIABLES: ${{ (vars.IGDB_CLIENT_ID != '' || vars.IGDB_CLIENT_SECRET != '') && 'yes' || '' }}
           PYTHONUNBUFFERED: "1"
         run: |
           rm -rf tools/raw

@@ -31,7 +31,11 @@ def load_env():
     missing = [k for k, v in (("IGDB_CLIENT_ID", cid), ("IGDB_CLIENT_SECRET", sec)) if not v]
     if missing:
         if os.environ.get("GITHUB_ACTIONS"):
-            fail(f"GitHub の Repository secrets から {' と '.join(missing)} が読めません（名前・登録場所を確認）")
+            if os.environ.get("IGDB_IN_VARIABLES"):
+                fail("キーが「Variables」タブに入っています。Settings → Secrets and variables → Actions の"
+                     "「Secrets」タブ → New repository secret で入れ直してください（Variables のほうは消してOK）")
+            fail(f"GitHub の secrets から {' と '.join(missing)} が読めません。Settings → Secrets and variables → Actions の"
+                 "「Secrets」タブに、この名前（大文字・アンダーバー）で入っているか確認してください")
         fail("tools/.env に IGDB_CLIENT_ID と IGDB_CLIENT_SECRET を書いてください（使い方はこのファイルの先頭）")
     return cid, sec
 
