@@ -1,0 +1,125 @@
+"""IGDB から全ゲームを取ってきて raw/ に保存する（途中で止めても続きから再開できる）。
+
+使い方:
+  1. https://dev.twitch.tv/console/apps でアプリを登録し、Client ID と Client Secret を作る
+  2. tools/.env に次の2行を書く（.env は公開しない）
+       IGDB_CLIENT_ID=xxxxxxxx
+       IGDB_CLIENT_SECRET=xxxxxxxx
+  3. python fetch_igdb.py          # 全部取る（20〜30分）
+     python fetch_igdb.py sample   # 動作確認用に3000本だけ取る
+"""
+import json, os, sys, time, urllib.parse, urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).parent
+RAW = HERE / "raw"
+RAW.mkdir(exist_ok=True)
+API = "https://api.igdb.com/v4/"
+SAMPLE = len(sys.argv) > 1 and sys.argv[1] == "sample"
+
+
+def load_env():
+    env = {}
+    p = HERE / ".env"
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.split("=", 1)
+                env[k.strip()] = v.strip()
+    cid = env.get("IGDB_CLIENT_ID") or os.environ.get("IGDB_CLIENT_ID")
+    sec = env.get("IGDB_CLIENT_SECRET") or os.environ.get("IGDB_CLIENT_SECRET")
+    if not cid or not sec:
+        sys.exit("tools/.env に IGDB_CLIENT_ID と IGDB_CLIENT_SECRET を書いてください（使い方はこのファイルの先頭）")
+    return cid, sec
+
+
+def get_token(cid, sec):
+    q = urllib.parse.urlencode({"client_id": cid, "client_secret": sec, "grant_type": "client_credentials"})
+    with urllib.request.urlopen(urllib.request.Request("https://id.twitch.tv/oauth2/token?" + q, method="POST")) as r:
+        return json.load(r)["access_token"]
+
+
+CID, SEC = load_env()
+TOKEN = get_token(CID, SEC)
+_last = [0.0]
+
+
+def igdb(endpoint, body, retry=5):
+    """IGDBは毎秒4回まで。超えたら待ってやり直す。"""
+    for n in range(retry):
+        wait = 0.26 - (time.time() - _last[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last[0] = time.time()
+        req = urllib.request.Request(API + endpoint, data=body.encode(), method="POST", headers={
+            "Client-ID": CID, "Authorization": "Bearer " + TOKEN, "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429 or e.code >= 500:
+                time.sleep(2 ** n)
+                continue
+            raise SystemExit(f"IGDB {endpoint} でエラー {e.code}: {e.read()[:300]!r}")
+        except OSError:
+            time.sleep(2 ** n)
+    raise SystemExit(f"IGDB {endpoint} に何度やっても接続できませんでした")
+
+
+def fetch_all(endpoint, fields, where="", path=None, limit_total=None):
+    """id 昇順で全件。path があれば JSON Lines で追記し、次回はその続きから。"""
+    last_id, rows = 0, 0
+    if path and path.exists():
+        for line in path.open(encoding="utf-8"):
+            last_id = max(last_id, json.loads(line)["id"]); rows += 1
+        print(f"  {path.name}: {rows}件まで取得済み、続きから")
+    out = path.open("a", encoding="utf-8") if path else None
+    got = []
+    while True:
+        cond = f"id > {last_id}" + (f" & {where}" if where else "")
+        batch = igdb(endpoint, f"fields {fields}; where {cond}; sort id asc; limit 500;")
+        if not batch:
+            break
+        for item in batch:
+            if out:
+                out.write(json.dumps(item, ensure_ascii=False) + "\n")
+            else:
+                got.append(item)
+        last_id = batch[-1]["id"]; rows += len(batch)
+        if rows % 10000 < 500:
+            print(f"  {endpoint}: {rows}件")
+        if limit_total and rows >= limit_total:
+            break
+    if out:
+        out.close()
+    return got
+
+
+# 1) 小さい表：機種・地域・人気度の種類
+print("機種・地域を取得")
+(RAW / "platforms.json").write_text(json.dumps(fetch_all("platforms", "name,abbreviation,alternative_name"), ensure_ascii=False), encoding="utf-8")
+(RAW / "regions.json").write_text(json.dumps(fetch_all("regions", "name,identifier"), ensure_ascii=False), encoding="utf-8")
+ptypes = fetch_all("popularity_types", "name,popularity_source,external_popularity_source")
+(RAW / "popularity_types.json").write_text(json.dumps(ptypes, ensure_ascii=False), encoding="utf-8")
+
+# 2) ゲーム本体（名前・日本語名・別名・発売日・カバー・機種・種類）
+print("ゲームを取得")
+fields = ("name,first_release_date,game_type,category,cover.image_id,platforms,"
+          "alternative_names.name,game_localizations.name,game_localizations.region,"
+          "total_rating_count,version_parent")
+fetch_all("games", fields, path=RAW / ("games_sample.jsonl" if SAMPLE else "games.jsonl"),
+          limit_total=3000 if SAMPLE else None)
+
+# 3) 人気度（IGDBの「訪問数」「遊びたい」「遊んだ」など）。種類ごとに全件。
+WANT = {"visits", "want to play", "playing", "played"}
+for t in ptypes:
+    if t.get("name", "").lower() not in WANT:
+        continue
+    name = t["name"].lower().replace(" ", "_")
+    print(f"人気度「{t['name']}」を取得")
+    fetch_all("popularity_primitives", "game_id,value,popularity_type",
+              where=f"popularity_type = {t['id']}",
+              path=RAW / f"pop_{name}{'_sample' if SAMPLE else ''}.jsonl",
+              limit_total=3000 if SAMPLE else None)
+
+print("完了。次は python build_index.py" + (" sample" if SAMPLE else ""))

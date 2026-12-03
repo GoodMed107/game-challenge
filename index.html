@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja" data-build="20261203095758">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>30 GAME CHALLENGE｜30のお題でゲームを選ぶ</title>
+<meta name="description" content="30のお題に1本ずつゲームを選んで、1枚の画像にしてシェアしよう。全機種のゲームから検索できます。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=20261203095758">
+</head>
+<body>
+<header class="top">
+  <h1><span class="n">30</span> GAME CHALLENGE</h1>
+  <p class="lead">30のお題に、1本ずつゲームを選ぼう。</p>
+</header>
+
+<div id="viewing" class="viewing" hidden>
+  <span id="viewing-text"></span>
+  <button class="btn primary" id="make-own">自分も作る</button>
+</div>
+
+<main>
+  <div class="toolbar" id="toolbar">
+    <label class="who">名前 <input id="who" maxlength="24" placeholder="あなたの名前（任意）"></label>
+    <span class="progress"><b id="filled">0</b> / 30</span>
+  </div>
+
+  <ol class="board" id="board"></ol>
+
+  <div class="actions" id="actions">
+    <button class="btn primary" id="make-image">画像をつくる</button>
+    <button class="btn x" id="share">𝕏 でシェア</button>
+    <button class="btn" id="copy-link">リンクをコピー</button>
+    <button class="btn ghost" id="reset">ぜんぶ消す</button>
+  </div>
+</main>
+
+<!-- ゲームを選ぶ -->
+<div class="modal" id="pick" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+    <button class="close" data-close aria-label="閉じる">×</button>
+    <p class="slot-no" id="pick-no"></p>
+    <h2 id="pick-title"></h2>
+    <input type="search" id="q" placeholder="ゲームのタイトルを入力（日本語・英語・略称OK）" autocomplete="off" role="combobox" aria-controls="results" aria-expanded="true">
+    <p class="status" id="status" aria-live="polite"></p>
+    <ul class="results" id="results" role="listbox"></ul>
+    <div class="sheet-foot">
+      <button class="btn ghost" id="clear-slot">このお題を空にする</button>
+    </div>
+  </div>
+</div>
+
+<!-- 画像 -->
+<div class="modal" id="image" hidden>
+  <div class="sheet wide">
+    <button class="close" data-close aria-label="閉じる">×</button>
+    <h2>できあがり</h2>
+    <p class="status" id="image-status">画像を作っています…</p>
+    <img id="image-out" alt="選んだ30本のゲームの一覧画像">
+    <div class="actions">
+      <a class="btn primary" id="download" download="30-game-challenge.png">画像を保存</a>
+      <button class="btn x" id="share2">𝕏 でシェア</button>
+    </div>
+    <p class="hint">Xに画像を付けるには、保存した画像をポストに添付してください。</p>
+  </div>
+</div>
+
+<footer>
+  <p>Games metadata is powered by <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>。ゲーム画像・名称の権利は各社に帰属します。</p>
+  <p>「30 MUSIC CHALLENGE」に着想を得た非公式のファン企画です。</p>
+</footer>
+
+<script src="search.js?v=20261203095758"></script>
+<script src="app.js?v=20261203095758"></script>
+</body>
+</html>
