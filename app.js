@@ -1,13 +1,13 @@
-// 15 GAME CHALLENGE 本体（お題の盤面・ゲームを選ぶ画面・画像づくり・共有）
+// 12 GAME CHALLENGE 本体（お題の盤面・ゲームを選ぶ画面・画像づくり・共有）
 const PROMPTS = [
   "はじめて遊んだゲーム", "いちばん長く遊んでいるゲーム", "BGMが忘れられないゲーム", "一番感動したゲーム",
   "トラウマになったゲーム", "友だちとやるならこのゲーム", 
  "難しすぎて投げたゲーム",
-  "もっと評価されてほしいゲーム", "過大評価されすぎているゲーム", "記憶を消してもう一度遊びたいゲーム", 
-  "今年いちばんハマったゲーム",  "買って後悔したゲーム", "ストレス発散用ゲーム", "死ぬまでにやりたい未プレイゲーム",
+  "もっと評価されてほしいゲーム", "記憶を消してもう一度遊びたいゲーム", 
+  "買って後悔したゲーム", "死ぬまでにやりたい未プレイゲーム",
   "実況動画を見漁ったゲーム",
 ];
-const N = PROMPTS.length;               // お題の数（15）
+const N = PROMPTS.length;               // お題の数（12）
 const NAME = `${N} GAME CHALLENGE`;
 const KEY = "game30-v1";
 const IMG = (id, size = "t_cover_big") => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
@@ -172,7 +172,7 @@ async function makeImage() {
   $("#image").hidden = false;
   $("#image-status").textContent = "画像を作っています…";
   $("#image-out").removeAttribute("src");
-  const C = 5, R = Math.ceil(N / C), CW = 240, GAP = 14, M = 40, PH = 56, CH = 320, TH = 46;   // 5列×3段
+  const C = 4, R = Math.ceil(N / C), CW = 260, GAP = 16, M = 40, PH = 56, CH = 346, TH = 46;   // 4列×3段
   const W = M * 2 + C * CW + (C - 1) * GAP, HEAD = 150, CELL = PH + CH + TH, H = HEAD + R * CELL + (R - 1) * GAP + 80;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d");
