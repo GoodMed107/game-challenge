@@ -26,17 +26,34 @@ def load_env():
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.split("=", 1)
                 env[k.strip()] = v.strip()
-    cid = env.get("IGDB_CLIENT_ID") or os.environ.get("IGDB_CLIENT_ID")
-    sec = env.get("IGDB_CLIENT_SECRET") or os.environ.get("IGDB_CLIENT_SECRET")
-    if not cid or not sec:
-        sys.exit("tools/.env に IGDB_CLIENT_ID と IGDB_CLIENT_SECRET を書いてください（使い方はこのファイルの先頭）")
+    cid = (env.get("IGDB_CLIENT_ID") or os.environ.get("IGDB_CLIENT_ID") or "").strip()
+    sec = (env.get("IGDB_CLIENT_SECRET") or os.environ.get("IGDB_CLIENT_SECRET") or "").strip()
+    missing = [k for k, v in (("IGDB_CLIENT_ID", cid), ("IGDB_CLIENT_SECRET", sec)) if not v]
+    if missing:
+        if os.environ.get("GITHUB_ACTIONS"):
+            fail(f"GitHub の Repository secrets から {' と '.join(missing)} が読めません（名前・登録場所を確認）")
+        fail("tools/.env に IGDB_CLIENT_ID と IGDB_CLIENT_SECRET を書いてください（使い方はこのファイルの先頭）")
     return cid, sec
+
+
+def fail(msg):
+    """GitHub Actions ではエラーとして画面の上に出るようにする（キーの値は出さない）"""
+    print(("::error::" if os.environ.get("GITHUB_ACTIONS") else "") + msg, flush=True)
+    sys.exit(1)
 
 
 def get_token(cid, sec):
     q = urllib.parse.urlencode({"client_id": cid, "client_secret": sec, "grant_type": "client_credentials"})
-    with urllib.request.urlopen(urllib.request.Request("https://id.twitch.tv/oauth2/token?" + q, method="POST")) as r:
-        return json.load(r)["access_token"]
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://id.twitch.tv/oauth2/token?" + q, method="POST")) as r:
+            return json.load(r)["access_token"]
+    except urllib.error.HTTPError as e:
+        try:
+            why = json.loads(e.read()).get("message", "")
+        except Exception:
+            why = ""
+        fail(f"Twitch がキーを受け付けませんでした（HTTP {e.code} {why}）。Client ID / Secret の値を確認してください"
+             f"（ID {len(cid)}文字・Secret {len(sec)}文字として読めています）")
 
 
 CID, SEC = load_env()
