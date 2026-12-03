@@ -40,7 +40,7 @@ function render() {
     const cov = !g ? `<span class="plus">＋</span>`
       : g.cover ? `<img src="${IMG(g.cover)}" alt="" loading="lazy">` : `<span class="nocover">${esc(title(g))}</span>`;
     return `<li><button class="slot${g ? "" : " empty"}" data-i="${i}" ${view ? "tabindex=-1" : ""}>
-      <span class="q"><i>${String(i + 1).padStart(2, "0")}</i>${esc(p)}</span>
+      <span class="q"><i>${String(i + 1).padStart(2, "0")}</i><b>${esc(p)}</b></span>
       <span class="cov">${cov}</span>
       <span class="t">${g ? esc(title(g)) : view ? "―" : "えらぶ"}</span></button></li>`;
   }).join("");
